@@ -1,6 +1,6 @@
 # macOS Memory Guide
 
-Use this reference when the user needs help interpreting memory metrics or choosing a safe cleanup action.
+Use this reference when the user needs help interpreting memory metrics or choosing a safe cleanup action before broader cache cleanup.
 
 ## Signals To Prioritize
 
@@ -24,6 +24,12 @@ These are heuristics, not hard platform guarantees. If the raw output conflicts 
 4. Close unneeded browser windows, tabs, containers, or virtual machines.
 5. Restart the worst offending user app if it looks leaky.
 6. Recommend a reboot only when pressure stays high after targeted cleanup.
+
+## Ordinary-User Explanation Style
+
+- Prefer short explanations such as "Your Mac is using memory normally" or "A few apps are pushing your Mac into swap."
+- Avoid jargon unless you explain it immediately.
+- If the user asks for comprehensive cleanup, separate "memory relief now" from "optional cache cleanup afterward."
 
 ## Safety Rules
 

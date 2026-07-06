@@ -113,6 +113,56 @@ def classify_pressure(free_pct: int | None) -> tuple[str, str]:
     return ("high", "Memory pressure is high. Reduce large apps, browser tabs, containers, or reboot if pressure persists.")
 
 
+def build_cleanup_plan(severity: str) -> list[dict[str, object]]:
+    plan = [
+        {
+            "action": "Close unneeded browser tabs and windows",
+            "risk": "low",
+            "confirmation_required": False,
+            "why": "Browsers often hold onto the largest share of user memory.",
+        },
+        {
+            "action": "Quit and reopen one unusually heavy app",
+            "risk": "medium",
+            "confirmation_required": True,
+            "why": "Restarting a leaky app can reclaim memory quickly.",
+            "confirmation_prompt": "I found a memory-heavy app. Do you want to quit it now and reopen it afterward?",
+        },
+        {
+            "action": "Review login items or background apps you do not need right now",
+            "risk": "low",
+            "confirmation_required": False,
+            "why": "Reducing background load helps ordinary users without deleting data.",
+        },
+        {
+            "action": "Clear browser or app cache if broader cleanup is requested",
+            "risk": "medium",
+            "confirmation_required": True,
+            "why": "Caches can be rebuilt, but sites or apps may reload data after cleanup.",
+            "confirmation_prompt": "Do you want to clear browser or app cache now? Some sites or apps may need to reload data afterward.",
+        },
+        {
+            "action": "Clean targeted folders under ~/Library/Caches",
+            "risk": "medium",
+            "confirmation_required": True,
+            "why": "This can free space and remove stale cache data, but apps may rebuild these files on next launch.",
+            "confirmation_prompt": "I can clean targeted folders in ~/Library/Caches. Do you want to continue with that cache cleanup?",
+        },
+    ]
+
+    if severity == "high":
+        plan.append(
+            {
+                "action": "Restart the Mac after targeted cleanup if memory pressure stays high",
+                "risk": "medium",
+                "confirmation_required": True,
+                "why": "A reboot clears stale memory state when lighter steps are not enough.",
+                "confirmation_prompt": "Memory pressure still looks high. Do you want to reboot after finishing the safer cleanup steps?",
+            }
+        )
+    return plan
+
+
 def build_snapshot(limit: int) -> dict[str, object]:
     vm_stat = run_command(["vm_stat"])
     memory_pressure = run_command(["memory_pressure"])
@@ -131,6 +181,7 @@ def build_snapshot(limit: int) -> dict[str, object]:
 
     severity, interpretation = classify_pressure(free_pct)
     top_processes = parse_top_processes(process_list.stdout, limit) if process_list.ok else []
+    cleanup_plan = build_cleanup_plan(severity)
 
     return {
         "severity": severity,
@@ -151,6 +202,7 @@ def build_snapshot(limit: int) -> dict[str, object]:
             "pageouts": pressure_values.get("Pageouts", vm_values.get("Pageouts")),
         },
         "top_processes": top_processes,
+        "cleanup_plan": cleanup_plan,
         "commands": {
             "vm_stat": vm_stat.__dict__,
             "memory_pressure": memory_pressure.__dict__,
@@ -195,6 +247,13 @@ def render_text(snapshot: dict[str, object]) -> str:
     ps_command = snapshot["commands"]["ps"]
     if not ps_command["ok"] and ps_command["stderr"]:
         lines.extend(["", f"ps stderr: {ps_command['stderr']}"])
+
+    lines.extend(["", "Recommended cleanup plan:"])
+    for item in snapshot["cleanup_plan"]:
+        line = f"- {item['action']} [{item['risk']} risk]: {item['why']}"
+        lines.append(line)
+        if item.get("confirmation_required"):
+            lines.append(f"  Confirmation: {item['confirmation_prompt']}")
 
     return "\n".join(lines)
 
