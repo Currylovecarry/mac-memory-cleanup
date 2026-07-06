@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mac Memory Cleanup"
+  short_description: "Diagnose and relieve memory pressure on macOS"
+  default_prompt: "Use $mac-memory-cleanup to inspect memory pressure on my Mac and recommend safe cleanup steps."
